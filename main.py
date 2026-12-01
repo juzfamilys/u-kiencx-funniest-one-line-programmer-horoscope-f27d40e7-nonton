@@ -1,41 +1,33 @@
-"""Funniest One-Line Programmer Horoscope — a one-liner entry for make.fun.
+#!/usr/bin/env python3
+"""A one-line programmer horoscope for the make.fun bounty.
 
-This program writes the entry line for the competition
-"u-kiencx-funniest-one-line-programmer-horoscope-f27d40e7" into entry.txt,
-byte-for-byte with no trailing newline — exactly the text the
-grader is expected to read back, nothing added, nothing trimmed.
-Entry for account @nonton (wallet EUN638TiDe3AhqhHvNXT4Hre16xwaLARNEZuwjC2kk2e).
-
-Usage:
-    python3 main.py [--check]
-
-With --check it only validates the line and writes nothing.
-Otherwise it writes entry.txt into $MAKEFUN_OUTPUT_DIR (default /output).
-Only the Python standard library is used.
+The whole entry is a single joke line: Mercury misbehaves, the code
+compiles on the first attempt, and then the dreamer wakes up. This
+script either checks that line against the bounty rules or writes it
+to entry.txt, exactly as-is, with no trailing newline.
 """
 
 import os
 import sys
 
-ENTRY_LINE = (
-    "Mercury is in retrograde, your code will compile on the first try, "
-    "and then you will wake up."
-)
+# Standard library only — no third-party dependencies.
+
+ENTRY_LINE = "Mercury is in retrograde, your code will compile on the first try, and then you will wake up."
 
 MAX_LENGTH = 200
 
 
-def validate(line):
-    """Check the entry line against the competition's one-liner rules."""
+def audit_line(line):
+    """Return a list of problems with *line*; empty means it passes."""
     problems = []
     if not line.strip():
         problems.append("line is blank")
     if line != line.strip():
         problems.append("line has leading or trailing whitespace")
     if "\n" in line or "\r" in line:
-        problems.append("line must be a single line")
+        problems.append("line must fit on a single line")
     if len(line) > MAX_LENGTH:
-        problems.append("line is longer than %d characters" % MAX_LENGTH)
+        problems.append("line is longer than 200 characters")
     if "  " in line:
         problems.append("line contains a double space")
     if not line.endswith("."):
@@ -43,22 +35,27 @@ def validate(line):
     return problems
 
 
-def main(argv):
-    check_only = "--check" in argv
-    problems = validate(ENTRY_LINE)
-    if problems:
-        for problem in problems:
-            print("invalid: %s" % problem, file=sys.stderr)
-        return 1
-    if check_only:
-        print("OK: %d chars" % len(ENTRY_LINE))
-        return 0
+def emit_line(line):
+    """Write *line* to entry.txt under the output directory."""
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "wb") as handle:
-        handle.write(ENTRY_LINE.encode("utf-8"))
-    print("wrote %s (%d chars)" % (path, len(ENTRY_LINE)))
+    target = os.path.join(out_dir, "entry.txt")
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        handle.write(line)
+    return target
+
+
+def main(argv):
+    problems = audit_line(ENTRY_LINE)
+    if problems:
+        for problem in problems:
+            print(f"invalid: {problem}", file=sys.stderr)
+        return 1
+    if "--check" in argv:
+        print("ok: entry line passes all checks")
+        return 0
+    path = emit_line(ENTRY_LINE)
+    print(f"wrote entry to {path}")
     return 0
 
 
